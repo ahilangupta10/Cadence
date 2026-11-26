@@ -1,6 +1,6 @@
 {
   "name": "Cadence",
   "description": "Minimalist task and fitness tracker with an AI assistant for your tasks, workouts, and upcoming day.",
-  "requestFramePermissions": [],
+  "requestFramePermissions": ["camera"],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

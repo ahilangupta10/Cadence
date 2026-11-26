@@ -9,8 +9,9 @@
 @layer base {
   html {
     font-family: var(--font-sans);
-    background-color: #fafafa;
-    color: #18181b;
+    background-color: #121417;
+    color: #f4f6f8;
+    color-scheme: dark;
   }
 
   h1, h2, h3, h4 {
@@ -20,6 +21,20 @@
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+@keyframes striv-toast-progress {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+.animate-toast-progress {
+  transform-origin: left center;
+  animation: striv-toast-progress 4.5s linear forwards;
 }
 
 @media (prefers-reduced-motion: reduce) {

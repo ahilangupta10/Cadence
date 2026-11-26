@@ -1,7 +1,14 @@
-export type ActiveTab = 'overview' | 'tasks' | 'fitness' | 'chat';
+export type ActiveTab = 'overview' | 'tasks' | 'fitness' | 'leaderboard' | 'chat';
 
 export type TaskPriority = 'low' | 'medium' | 'high';
 export type TaskCategory = 'Work' | 'Personal' | 'Health' | 'Errands';
+
+export interface VerificationProof {
+  verifiedWithCamera: boolean;
+  verifiedAt: string;
+  verifiedDurationSec?: number;
+  verifiedSnapshotUrl?: string;
+}
 
 export interface Task {
   id: string;
@@ -15,6 +22,7 @@ export interface Task {
   completed: boolean;
   completedAt?: string;
   createdAt: string;
+  verification?: VerificationProof;
 }
 
 export type WorkoutType = 'Running' | 'Strength' | 'Cycling' | 'Mobility' | 'HIIT' | 'Walk';
@@ -41,6 +49,7 @@ export interface Workout {
   exercises?: WorkoutExercise[];
   notes?: string;
   status: WorkoutStatus;
+  verification?: VerificationProof;
 }
 
 export interface FitnessGoals {
@@ -61,6 +70,7 @@ export interface ChatMessage {
 }
 
 export interface PlannerContextPayload {
+  userName?: string;
   todayISO: string;
   tomorrowISO: string;
   currentTime: string;
@@ -68,4 +78,77 @@ export interface PlannerContextPayload {
   tasks: Task[];
   workouts: Workout[];
   goals: FitnessGoals;
+}
+
+export interface AuthUser {
+  id: string;
+  name: string;
+  email: string;
+  region: string;
+  country: string;
+  createdAt: string;
+}
+
+export interface UserProfile {
+  id: string;
+  name: string;
+  region: string;
+  country: string;
+}
+
+export type LeaderboardScope = 'global' | 'national' | 'regional';
+
+export interface LeaderboardEntry {
+  id: string;
+  name: string;
+  region: string;
+  country: string;
+  xp: number;
+  level: number;
+  levelTitle: string;
+  tasksCompleted: number;
+  workoutMinutes: number;
+  streakDays: number;
+  updatedAt: string;
+  isCurrentUser?: boolean;
+}
+
+export interface RankedLeaderboardEntry extends LeaderboardEntry {
+  rank: number;
+}
+
+export interface XPBreakdown {
+  tasksXp: number;
+  workoutsXp: number;
+  movementXp: number;
+  bonusXp: number;
+  totalXp: number;
+  level: number;
+  levelTitle: string;
+  currentLevelXp: number;
+  nextLevelXpRequired: number;
+  progressPct: number;
+  tasksCompleted: number;
+  workoutMinutes: number;
+  streakDays: number;
+}
+
+export interface AchievementBadge {
+  id: string;
+  title: string;
+  description: string;
+  xpReward: number;
+  current: number;
+  target: number;
+  unlocked: boolean;
+}
+
+export interface XpPopupNotification {
+  id: string;
+  userName: string;
+  xpEarned: number;
+  itemTitle: string;
+  itemType: 'task' | 'workout';
+  totalXp: number;
+  level: number;
 }

@@ -1,12 +1,13 @@
 import { useMemo, useState } from 'react';
-import { Check, Droplets, Footprints, Minus, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Camera, Check, Droplets, Footprints, Minus, Pencil, Plus, Trash2 } from 'lucide-react';
 import type { FitnessGoals, Workout, WorkoutStatus, WorkoutType } from '../types';
 import { formatFriendlyDate, getTodayISO, getWeekDatesMonToSun } from '../utils/date';
 
 interface FitnessTabProps {
   workouts: Workout[];
   goals: FitnessGoals;
-  onToggleWorkoutStatus: (id: string) => void;
+  onRequestToggleWorkout: (workout: Workout) => void;
+  onViewWorkoutProof: (workout: Workout) => void;
   onEditWorkout: (workout: Workout) => void;
   onDeleteWorkout: (id: string) => void;
   onOpenNewWorkoutModal: () => void;
@@ -28,7 +29,8 @@ const WORKOUT_TYPES: ('all' | WorkoutType)[] = [
 export function FitnessTab({
   workouts,
   goals,
-  onToggleWorkoutStatus,
+  onRequestToggleWorkout,
+  onViewWorkoutProof,
   onEditWorkout,
   onDeleteWorkout,
   onOpenNewWorkoutModal,
@@ -109,11 +111,11 @@ export function FitnessTab({
       {/* Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="font-display text-2xl font-semibold tracking-tight text-zinc-900">
+          <h1 className="font-display text-2xl font-semibold tracking-tight text-[#F4F6F8]">
             Fitness
           </h1>
-          <p className="mt-1 text-sm text-zinc-600 tabular-nums">
-            {weeklyStats.totalCompletedSessions} of {goals.weeklyWorkoutTarget} sessions completed this week
+          <p className="mt-1 text-sm text-[#A0AAB8] tabular-nums">
+            {weeklyStats.totalCompletedSessions} of {goals.weeklyWorkoutTarget} sessions verified this week
             <span aria-hidden="true"> · </span>
             {weeklyStats.totalCompletedMin} / {goals.weeklyMinutesTarget} active min
             {weeklyStats.totalDistanceKm > 0
@@ -125,7 +127,7 @@ export function FitnessTab({
         <button
           type="button"
           onClick={onOpenNewWorkoutModal}
-          className="inline-flex items-center gap-1.5 self-start rounded-lg bg-zinc-900 px-3.5 py-2 text-xs font-medium text-white transition-colors hover:bg-zinc-800 whitespace-nowrap shrink-0 cursor-pointer"
+          className="inline-flex items-center gap-1.5 self-start rounded-lg bg-[#2563EB] px-3.5 py-2 text-xs font-medium text-white transition-colors hover:bg-[#1D4ED8] whitespace-nowrap shrink-0 cursor-pointer"
         >
           <Plus className="h-3.5 w-3.5" aria-hidden="true" />
           <span>Log or Plan Workout</span>
@@ -135,21 +137,21 @@ export function FitnessTab({
       {/* Top Grid: Weekly Volume Chart + Daily Check-In */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-stretch">
         {/* Weekly Volume Bar Chart */}
-        <section className="flex flex-col justify-between rounded-xl border border-zinc-200 bg-white p-6 lg:col-span-7">
+        <section className="flex flex-col justify-between rounded-xl border border-[#2A303A] bg-[#191C21] p-6 lg:col-span-7">
           <div className="flex items-start justify-between gap-4">
             <div>
-              <h2 className="font-display text-base font-semibold text-zinc-900">
+              <h2 className="font-display text-base font-semibold text-[#F4F6F8]">
                 Weekly Activity Volume
               </h2>
-              <p className="mt-0.5 text-xs text-zinc-500">
-                Click a day bar to filter sessions below. Solid bars are completed; outlined are planned.
+              <p className="mt-0.5 text-xs text-[#A0AAB8]">
+                Click a day bar to filter sessions below. Cobalt bars are verified; outlined are planned.
               </p>
             </div>
             {selectedDayISO && (
               <button
                 type="button"
                 onClick={() => setSelectedDayISO(null)}
-                className="text-xs font-medium text-zinc-600 underline underline-offset-2 hover:text-zinc-900 whitespace-nowrap shrink-0 cursor-pointer"
+                className="text-xs font-medium text-[#60A5FA] underline underline-offset-2 hover:text-[#93C5FD] whitespace-nowrap shrink-0 cursor-pointer"
               >
                 Show all days
               </button>
@@ -170,38 +172,38 @@ export function FitnessTab({
                     setSelectedDayISO((prev) => (prev === day.iso ? null : day.iso))
                   }
                   className={`group flex flex-col items-center justify-end h-full rounded-lg px-1 py-1.5 transition-colors cursor-pointer ${
-                    isSelected ? 'bg-zinc-100' : 'hover:bg-zinc-50'
+                    isSelected ? 'bg-[#20242B]' : 'hover:bg-[#20242B]/60'
                   }`}
                 >
-                  <span className="mb-1.5 font-mono text-[11px] text-zinc-500 tabular-nums">
+                  <span className="mb-1.5 font-mono text-[11px] text-[#A0AAB8] tabular-nums">
                     {day.totalMin > 0 ? `${day.totalMin}m` : ''}
                   </span>
                   <div className="flex w-full max-w-[32px] flex-col-reverse items-stretch gap-0.5">
                     {day.completedMin > 0 && (
                       <div
                         style={{ height: `${Math.max(8, completedH)}px` }}
-                        className="w-full rounded-sm bg-zinc-900 transition-opacity"
+                        className="w-full rounded-sm bg-[#3B82F6] transition-opacity"
                       />
                     )}
                     {day.plannedMin > 0 && (
                       <div
                         style={{ height: `${Math.max(8, plannedH)}px` }}
-                        className="w-full rounded-sm border border-dashed border-zinc-400 bg-zinc-100"
+                        className="w-full rounded-sm border border-dashed border-[#52F29D]/60 bg-[#0E2C22]"
                       />
                     )}
                     {day.totalMin === 0 && (
-                      <div className="h-[3px] w-full rounded-full bg-zinc-200" />
+                      <div className="h-[3px] w-full rounded-full bg-[#2A303A]" />
                     )}
                   </div>
                   <div className="mt-2.5 text-center">
                     <p
                       className={`text-xs font-medium ${
-                        day.isToday ? 'text-zinc-900' : 'text-zinc-500'
+                        day.isToday ? 'text-[#52F29D]' : 'text-[#A0AAB8]'
                       }`}
                     >
                       {day.shortLabel}
                     </p>
-                    <p className="font-mono text-[11px] text-zinc-400 tabular-nums">
+                    <p className="font-mono text-[11px] text-[#717B8A] tabular-nums">
                       {day.dayNumber}
                     </p>
                   </div>
@@ -212,56 +214,56 @@ export function FitnessTab({
         </section>
 
         {/* Daily Check-in & Weekly Targets */}
-        <section className="flex flex-col justify-between rounded-xl border border-zinc-200 bg-white lg:col-span-5">
-          <div className="flex items-center justify-between border-b border-zinc-100 px-6 py-4">
-            <h2 className="font-display text-base font-semibold text-zinc-900">
+        <section className="flex flex-col justify-between rounded-xl border border-[#2A303A] bg-[#191C21] lg:col-span-5">
+          <div className="flex items-center justify-between border-b border-[#2A303A] px-6 py-4">
+            <h2 className="font-display text-base font-semibold text-[#F4F6F8]">
               Daily Metrics & Targets
             </h2>
             <button
               type="button"
               onClick={() => setEditingTargets((v) => !v)}
-              className="text-xs font-medium text-zinc-600 hover:text-zinc-900 cursor-pointer"
+              className="text-xs font-medium text-[#60A5FA] hover:text-[#93C5FD] cursor-pointer"
             >
               {editingTargets ? 'Done' : 'Edit targets'}
             </button>
           </div>
 
-          <div className="divide-y divide-zinc-100">
+          <div className="divide-y divide-[#2A303A]">
             {/* Hydration */}
             <div className="px-6 py-4">
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2">
-                  <Droplets className="h-4 w-4 text-zinc-500" aria-hidden="true" />
-                  <span className="text-sm font-medium text-zinc-900">Hydration</span>
+                  <Droplets className="h-4 w-4 text-[#60A5FA]" aria-hidden="true" />
+                  <span className="text-sm font-medium text-[#F4F6F8]">Hydration</span>
                 </div>
                 <div className="flex items-center gap-1.5">
                   <button
                     type="button"
                     onClick={() => onAddWater(-250)}
                     aria-label="Remove 250 ml water"
-                    className="rounded-md border border-zinc-200 p-1 text-zinc-600 hover:bg-zinc-50 cursor-pointer"
+                    className="rounded-md border border-[#2A303A] bg-[#121417] p-1 text-[#A0AAB8] hover:text-[#F4F6F8] cursor-pointer"
                   >
                     <Minus className="h-3 w-3" />
                   </button>
                   <button
                     type="button"
                     onClick={() => onAddWater(250)}
-                    className="rounded-md border border-zinc-200 px-2.5 py-1 text-xs font-medium text-zinc-800 hover:bg-zinc-50 cursor-pointer"
+                    className="rounded-md border border-[#2A303A] bg-[#20242B] px-2.5 py-1 text-xs font-medium text-[#F4F6F8] hover:border-[#3B82F6] cursor-pointer"
                   >
                     +250 ml
                   </button>
                 </div>
               </div>
-              <div className="mt-2.5 flex items-baseline justify-between text-xs text-zinc-500 tabular-nums">
-                <span className="font-mono font-medium text-zinc-900">
+              <div className="mt-2.5 flex items-baseline justify-between text-xs text-[#A0AAB8] tabular-nums">
+                <span className="font-mono font-medium text-[#F4F6F8]">
                   {goals.waterLoggedTodayMl} ml
                 </span>
                 <span>Target {goals.dailyWaterTargetMl} ml ({waterPct}%)</span>
               </div>
-              <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-zinc-100">
+              <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[#121417]">
                 <div
                   style={{ width: `${waterPct}%` }}
-                  className="h-full rounded-full bg-zinc-900 transition-all"
+                  className="h-full rounded-full bg-[#3B82F6] transition-all"
                 />
               </div>
             </div>
@@ -270,46 +272,46 @@ export function FitnessTab({
             <div className="px-6 py-4">
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2">
-                  <Footprints className="h-4 w-4 text-zinc-500" aria-hidden="true" />
-                  <span className="text-sm font-medium text-zinc-900">Daily Steps</span>
+                  <Footprints className="h-4 w-4 text-[#52F29D]" aria-hidden="true" />
+                  <span className="text-sm font-medium text-[#F4F6F8]">Daily Steps</span>
                 </div>
                 <div className="flex items-center gap-1.5">
                   <button
                     type="button"
                     onClick={() => onAddSteps(-500)}
                     aria-label="Remove 500 steps"
-                    className="rounded-md border border-zinc-200 p-1 text-zinc-600 hover:bg-zinc-50 cursor-pointer"
+                    className="rounded-md border border-[#2A303A] bg-[#121417] p-1 text-[#A0AAB8] hover:text-[#F4F6F8] cursor-pointer"
                   >
                     <Minus className="h-3 w-3" />
                   </button>
                   <button
                     type="button"
                     onClick={() => onAddSteps(1000)}
-                    className="rounded-md border border-zinc-200 px-2.5 py-1 text-xs font-medium text-zinc-800 hover:bg-zinc-50 cursor-pointer"
+                    className="rounded-md border border-[#2A303A] bg-[#20242B] px-2.5 py-1 text-xs font-medium text-[#F4F6F8] hover:border-[#52F29D] cursor-pointer"
                   >
                     +1,000
                   </button>
                 </div>
               </div>
-              <div className="mt-2.5 flex items-baseline justify-between text-xs text-zinc-500 tabular-nums">
-                <span className="font-mono font-medium text-zinc-900">
+              <div className="mt-2.5 flex items-baseline justify-between text-xs text-[#A0AAB8] tabular-nums">
+                <span className="font-mono font-medium text-[#F4F6F8]">
                   {goals.dailyStepsToday.toLocaleString()}
                 </span>
                 <span>Target {goals.dailyStepsTarget.toLocaleString()} ({stepsPct}%)</span>
               </div>
-              <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-zinc-100">
+              <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[#121417]">
                 <div
                   style={{ width: `${stepsPct}%` }}
-                  className="h-full rounded-full bg-emerald-700 transition-all"
+                  className="h-full rounded-full bg-[#52F29D] transition-all"
                 />
               </div>
             </div>
 
             {/* Editable Weekly Targets */}
             {editingTargets ? (
-              <div className="grid grid-cols-2 gap-3 px-6 py-4 bg-zinc-50/60">
+              <div className="grid grid-cols-2 gap-3 px-6 py-4 bg-[#121417]/60">
                 <div>
-                  <label htmlFor="target-sessions" className="block text-xs text-zinc-500 mb-1">
+                  <label htmlFor="target-sessions" className="block text-xs text-[#A0AAB8] mb-1">
                     Weekly sessions
                   </label>
                   <input
@@ -323,11 +325,11 @@ export function FitnessTab({
                         weeklyWorkoutTarget: Math.max(1, Number(e.target.value) || 1),
                       })
                     }
-                    className="w-full rounded-md border border-zinc-200 bg-white px-2.5 py-1 text-xs font-mono tabular-nums text-zinc-900 focus:border-zinc-900 focus:outline-none"
+                    className="w-full rounded-md border border-[#2A303A] bg-[#121417] px-2.5 py-1 text-xs font-mono tabular-nums text-[#F4F6F8] focus:border-[#3B82F6] focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label htmlFor="target-minutes" className="block text-xs text-zinc-500 mb-1">
+                  <label htmlFor="target-minutes" className="block text-xs text-[#A0AAB8] mb-1">
                     Weekly minutes
                   </label>
                   <input
@@ -342,14 +344,14 @@ export function FitnessTab({
                         weeklyMinutesTarget: Math.max(30, Number(e.target.value) || 30),
                       })
                     }
-                    className="w-full rounded-md border border-zinc-200 bg-white px-2.5 py-1 text-xs font-mono tabular-nums text-zinc-900 focus:border-zinc-900 focus:outline-none"
+                    className="w-full rounded-md border border-[#2A303A] bg-[#121417] px-2.5 py-1 text-xs font-mono tabular-nums text-[#F4F6F8] focus:border-[#3B82F6] focus:outline-none"
                   />
                 </div>
               </div>
             ) : (
-              <div className="flex items-center justify-between px-6 py-4 text-xs text-zinc-600 tabular-nums">
+              <div className="flex items-center justify-between px-6 py-4 text-xs text-[#A0AAB8] tabular-nums">
                 <span>Weekly goals</span>
-                <span className="font-mono text-zinc-900">
+                <span className="font-mono text-[#F4F6F8]">
                   {goals.weeklyWorkoutTarget} sessions · {goals.weeklyMinutesTarget} min
                 </span>
               </div>
@@ -359,10 +361,10 @@ export function FitnessTab({
       </div>
 
       {/* Workout Log & Schedule */}
-      <section className="rounded-xl border border-zinc-200 bg-white">
-        <div className="flex flex-col gap-3 border-b border-zinc-200 px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
+      <section className="rounded-xl border border-[#2A303A] bg-[#191C21]">
+        <div className="flex flex-col gap-3 border-b border-[#2A303A] px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3">
-            <h2 className="font-display text-base font-semibold text-zinc-900">
+            <h2 className="font-display text-base font-semibold text-[#F4F6F8]">
               {selectedDayISO
                 ? `Workouts for ${formatFriendlyDate(selectedDayISO, todayISO)}`
                 : 'Workout Log & Schedule'}
@@ -370,7 +372,7 @@ export function FitnessTab({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <div className="flex items-center gap-1 rounded-lg bg-zinc-100 p-1">
+            <div className="flex items-center gap-1 rounded-lg bg-[#121417] p-1 border border-[#2A303A]">
               {(['all', 'planned', 'completed'] as const).map((st) => (
                 <button
                   key={st}
@@ -378,8 +380,8 @@ export function FitnessTab({
                   onClick={() => setStatusFilter(st)}
                   className={`rounded-md px-2.5 py-1 text-xs font-medium capitalize transition-colors cursor-pointer ${
                     statusFilter === st
-                      ? 'bg-white text-zinc-900 shadow-xs'
-                      : 'text-zinc-600 hover:text-zinc-900'
+                      ? 'bg-[#2563EB] text-white'
+                      : 'text-[#A0AAB8] hover:text-[#F4F6F8]'
                   }`}
                 >
                   {st === 'all' ? 'All' : st}
@@ -391,7 +393,7 @@ export function FitnessTab({
               aria-label="Filter by workout type"
               value={typeFilter}
               onChange={(e) => setTypeFilter(e.target.value as 'all' | WorkoutType)}
-              className="rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 focus:border-zinc-900 focus:outline-none"
+              className="rounded-lg border border-[#2A303A] bg-[#121417] px-3 py-1.5 text-xs font-medium text-[#F4F6F8] focus:border-[#3B82F6] focus:outline-none"
             >
               {WORKOUT_TYPES.map((t) => (
                 <option key={t} value={t}>
@@ -402,17 +404,17 @@ export function FitnessTab({
           </div>
         </div>
 
-        <div className="divide-y divide-zinc-100">
+        <div className="divide-y divide-[#2A303A]">
           {filteredWorkouts.length === 0 ? (
             <div className="flex flex-col items-center justify-center px-6 py-14 text-center">
-              <p className="text-sm font-medium text-zinc-800">No workouts found</p>
-              <p className="mt-1 text-xs text-zinc-500">
-                Log a completed training session or schedule one for today or tomorrow.
+              <p className="text-sm font-medium text-[#F4F6F8]">No workouts found</p>
+              <p className="mt-1 text-xs text-[#A0AAB8]">
+                Log a training session and verify it with your camera to earn XP.
               </p>
               <button
                 type="button"
                 onClick={onOpenNewWorkoutModal}
-                className="mt-4 rounded-lg bg-zinc-900 px-4 py-2 text-xs font-medium text-white hover:bg-zinc-800 cursor-pointer"
+                className="mt-4 rounded-lg bg-[#2563EB] px-4 py-2 text-xs font-medium text-white hover:bg-[#1D4ED8] cursor-pointer"
               >
                 Log Workout
               </button>
@@ -421,31 +423,31 @@ export function FitnessTab({
             filteredWorkouts.map((wo) => (
               <div
                 key={wo.id}
-                className="group flex flex-col gap-3 px-6 py-4 transition-colors hover:bg-zinc-50/70 sm:flex-row sm:items-start sm:justify-between"
+                className="group flex flex-col gap-3 px-6 py-4 transition-colors hover:bg-[#20242B]/70 sm:flex-row sm:items-start sm:justify-between"
               >
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-3">
                     <button
                       type="button"
-                      onClick={() => onToggleWorkoutStatus(wo.id)}
+                      onClick={() => onRequestToggleWorkout(wo)}
                       aria-label={
                         wo.status === 'completed'
                           ? `Mark "${wo.title}" as planned`
-                          : `Mark "${wo.title}" as completed`
+                          : `Verify "${wo.title}" with camera`
                       }
                       className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition-colors cursor-pointer ${
                         wo.status === 'completed'
-                          ? 'border-emerald-700 bg-emerald-700 text-white'
-                          : 'border-zinc-300 bg-white hover:border-zinc-500'
+                          ? 'border-[#1B5E46] bg-[#0E2C22] text-[#52F29D]'
+                          : 'border-[#3A4250] bg-[#121417] hover:border-[#3B82F6]'
                       }`}
                     >
                       {wo.status === 'completed' && <Check className="h-3.5 w-3.5" strokeWidth={2.5} />}
                     </button>
-                    <p className="text-sm font-semibold text-zinc-900">{wo.title}</p>
+                    <p className="text-sm font-semibold text-[#F4F6F8]">{wo.title}</p>
                   </div>
 
-                  <p className="mt-1 pl-8 text-xs text-zinc-500 tabular-nums">
-                    <span className="text-zinc-700 font-medium">
+                  <p className="mt-1 pl-8 text-xs text-[#A0AAB8] tabular-nums">
+                    <span className="text-[#F4F6F8] font-medium">
                       {formatFriendlyDate(wo.date, todayISO)}
                     </span>
                     {wo.scheduledTime ? ` · ${wo.scheduledTime}` : ''}
@@ -457,15 +459,28 @@ export function FitnessTab({
                     <span aria-hidden="true"> · </span>
                     <span
                       className={
-                        wo.status === 'completed' ? 'text-emerald-700 font-medium' : 'text-zinc-600'
+                        wo.status === 'completed' ? 'text-[#52F29D] font-medium' : 'text-[#60A5FA]'
                       }
                     >
                       {wo.status === 'completed' ? 'Completed' : 'Planned'}
                     </span>
+                    {wo.status === 'completed' && wo.verification?.verifiedWithCamera && (
+                      <>
+                        <span aria-hidden="true"> · </span>
+                        <button
+                          type="button"
+                          onClick={() => onViewWorkoutProof(wo)}
+                          className="inline-flex items-center gap-1 text-[#52F29D] hover:underline cursor-pointer"
+                        >
+                          <Camera className="h-3 w-3" aria-hidden="true" />
+                          <span>View proof</span>
+                        </button>
+                      </>
+                    )}
                   </p>
 
                   {wo.exercises && wo.exercises.length > 0 && (
-                    <div className="mt-2 pl-8 flex flex-wrap gap-x-4 gap-y-1 text-xs text-zinc-600 tabular-nums">
+                    <div className="mt-2 pl-8 flex flex-wrap gap-x-4 gap-y-1 text-xs text-[#A0AAB8] tabular-nums">
                       {wo.exercises.map((ex, i) => (
                         <span key={i}>
                           {ex.name}
@@ -477,16 +492,26 @@ export function FitnessTab({
                   )}
 
                   {wo.notes && (
-                    <p className="mt-1.5 pl-8 text-xs text-zinc-500 leading-relaxed">{wo.notes}</p>
+                    <p className="mt-1.5 pl-8 text-xs text-[#A0AAB8] leading-relaxed">{wo.notes}</p>
                   )}
                 </div>
 
-                <div className="flex items-center gap-1 pl-8 sm:pl-0 shrink-0">
+                <div className="flex items-center gap-1.5 pl-8 sm:pl-0 shrink-0">
+                  {wo.status !== 'completed' && (
+                    <button
+                      type="button"
+                      onClick={() => onRequestToggleWorkout(wo)}
+                      className="inline-flex items-center gap-1 rounded-md border border-[#1B5E46] bg-[#0E2C22] px-2.5 py-1 text-xs font-medium text-[#52F29D] hover:bg-[#143D2F] whitespace-nowrap cursor-pointer"
+                    >
+                      <Camera className="h-3 w-3" aria-hidden="true" />
+                      <span>Verify</span>
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => onEditWorkout(wo)}
                     aria-label={`Edit ${wo.title}`}
-                    className="rounded-md p-1.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 cursor-pointer"
+                    className="rounded-md p-1.5 text-[#717B8A] hover:bg-[#20242B] hover:text-[#F4F6F8] cursor-pointer"
                   >
                     <Pencil className="h-3.5 w-3.5" />
                   </button>
@@ -494,7 +519,7 @@ export function FitnessTab({
                     type="button"
                     onClick={() => onDeleteWorkout(wo.id)}
                     aria-label={`Delete ${wo.title}`}
-                    className="rounded-md p-1.5 text-zinc-400 hover:bg-zinc-100 hover:text-red-600 cursor-pointer"
+                    className="rounded-md p-1.5 text-[#717B8A] hover:bg-[#20242B] hover:text-red-400 cursor-pointer"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>

@@ -11,6 +11,7 @@ import {
 import { MarkdownMessage } from './MarkdownMessage';
 
 interface AiChatTabProps {
+  authToken: string | null;
   tasks: Task[];
   workouts: Workout[];
   goals: FitnessGoals;
@@ -29,6 +30,7 @@ const STARTER_PROMPTS = [
 ];
 
 export function AiChatTab({
+  authToken,
   tasks,
   workouts,
   goals,
@@ -101,9 +103,17 @@ export function AiChatTab({
     abortRef.current = controller;
 
     try {
+      const headers: Record<string, string> = {
+        'Content-Type': 'application/json',
+        'X-Requested-With': 'StrivApp',
+      };
+      if (authToken) {
+        headers.Authorization = `Bearer ${authToken}`;
+      }
+
       const response = await fetch('/api/chat', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         signal: controller.signal,
         body: JSON.stringify({
           messages: historyForServer,
@@ -225,13 +235,13 @@ export function AiChatTab({
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
       {/* Main Chat Pane */}
-      <section className="flex flex-col rounded-xl border border-zinc-200 bg-white lg:col-span-8 h-[calc(100vh-170px)] min-h-[540px] max-h-[760px]">
-        <div className="flex items-center justify-between border-b border-zinc-100 px-6 py-4">
+      <section className="flex flex-col rounded-xl border border-[#2A303A] bg-[#191C21] lg:col-span-8 h-[calc(100vh-170px)] min-h-[540px] max-h-[760px]">
+        <div className="flex items-center justify-between border-b border-[#2A303A] px-6 py-4">
           <div>
-            <h1 className="font-display text-base font-semibold text-zinc-900">
-              AI Planner Chat
+            <h1 className="font-display text-base font-semibold text-[#F4F6F8]">
+              Striv AI Planner
             </h1>
-            <p className="text-xs text-zinc-500">
+            <p className="text-xs text-[#A0AAB8]">
               Ask about your tasks, workout schedule, or upcoming day.
             </p>
           </div>
@@ -241,7 +251,7 @@ export function AiChatTab({
               type="button"
               onClick={onClearChat}
               disabled={isStreaming}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 px-3 py-1.5 text-xs font-medium text-zinc-600 transition-colors hover:bg-zinc-50 hover:text-zinc-900 disabled:opacity-50 cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#2A303A] bg-[#20242B] px-3 py-1.5 text-xs font-medium text-[#A0AAB8] transition-colors hover:text-[#F4F6F8] disabled:opacity-50 cursor-pointer"
             >
               <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
               <span>New chat</span>
@@ -253,10 +263,10 @@ export function AiChatTab({
         <div ref={scrollRef} className="flex-1 overflow-y-auto px-6 py-6">
           {messages.length === 0 ? (
             <div className="flex h-full flex-col justify-center max-w-xl mx-auto">
-              <h2 className="font-display text-lg font-semibold text-zinc-900">
+              <h2 className="font-display text-lg font-semibold text-[#F4F6F8]">
                 Ready when you are
               </h2>
-              <p className="mt-1.5 text-sm text-zinc-600 leading-relaxed">
+              <p className="mt-1.5 text-sm text-[#A0AAB8] leading-relaxed">
                 I have your current tasks, workout log, and tomorrow&apos;s schedule in view. Ask a question or pick a prompt below.
               </p>
 
@@ -266,7 +276,7 @@ export function AiChatTab({
                     key={prompt}
                     type="button"
                     onClick={() => void sendMessage(prompt)}
-                    className="rounded-xl border border-zinc-200 bg-zinc-50/50 p-3.5 text-left text-xs font-medium text-zinc-800 leading-relaxed transition-colors hover:border-zinc-300 hover:bg-zinc-50 cursor-pointer"
+                    className="rounded-xl border border-[#2A303A] bg-[#121417] p-3.5 text-left text-xs font-medium text-[#F4F6F8] leading-relaxed transition-colors hover:border-[#3B82F6] hover:bg-[#20242B] cursor-pointer"
                   >
                     {prompt}
                   </button>
@@ -283,18 +293,39 @@ export function AiChatTab({
                   }`}
                 >
                   {msg.role === 'user' ? (
-                    <div className="max-w-[85%] rounded-2xl rounded-tr-sm bg-zinc-900 px-4 py-2.5 text-sm text-white leading-relaxed">
+                    <div className="max-w-[85%] rounded-2xl rounded-tr-sm bg-[#2563EB] px-4 py-2.5 text-sm text-white leading-relaxed">
                       {msg.content}
                     </div>
                   ) : (
                     <div className="group relative max-w-[92%] space-y-2">
                       {msg.error ? (
-                        <div className="rounded-xl border border-red-200 bg-red-50/70 px-4 py-3 text-xs text-red-700">
+                        <div className="rounded-xl border border-red-500/40 bg-red-950/40 px-4 py-3 text-xs text-red-200">
                           <p className="font-medium">Unable to generate response</p>
-                          <p className="mt-1">{msg.content}</p>
+                          <p className="mt-1 leading-relaxed">{msg.content}</p>
+                          {!isStreaming && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const msgIdx = messages.findIndex((m) => m.id === msg.id);
+                                const prevUser = [...messages]
+                                  .slice(0, msgIdx)
+                                  .reverse()
+                                  .find((m) => m.role === 'user');
+                                if (!prevUser) return;
+                                onUpdateMessages((prev) =>
+                                  prev.filter((m) => m.id !== msg.id && m.id !== prevUser.id)
+                                );
+                                void sendMessage(prevUser.content);
+                              }}
+                              className="mt-2.5 inline-flex items-center gap-1.5 rounded-md border border-red-400/40 bg-[#191C21] px-2.5 py-1 text-xs font-medium text-red-200 hover:bg-red-950/60 cursor-pointer"
+                            >
+                              <RotateCcw className="h-3 w-3" aria-hidden="true" />
+                              <span>Retry</span>
+                            </button>
+                          )}
                         </div>
                       ) : msg.content.length === 0 && isStreaming ? (
-                        <div className="py-1 text-xs text-zinc-400">Thinking...</div>
+                        <div className="py-1 text-xs text-[#A0AAB8]">Thinking...</div>
                       ) : (
                         <div className="py-0.5">
                           <MarkdownMessage content={msg.content} />
@@ -305,12 +336,12 @@ export function AiChatTab({
                         <button
                           type="button"
                           onClick={() => void handleCopy(msg.id, msg.content)}
-                          className="inline-flex items-center gap-1 text-[11px] font-medium text-zinc-400 hover:text-zinc-700 cursor-pointer"
+                          className="inline-flex items-center gap-1 text-[11px] font-medium text-[#717B8A] hover:text-[#F4F6F8] cursor-pointer"
                         >
                           {copiedId === msg.id ? (
                             <>
-                              <Check className="h-3 w-3 text-emerald-700" />
-                              <span className="text-emerald-700">Copied</span>
+                              <Check className="h-3 w-3 text-[#52F29D]" />
+                              <span className="text-[#52F29D]">Copied</span>
                             </>
                           ) : (
                             <>
@@ -329,22 +360,22 @@ export function AiChatTab({
         </div>
 
         {/* Input Composer */}
-        <div className="border-t border-zinc-100 p-4">
-          <div className="flex items-end gap-2 rounded-xl border border-zinc-200 bg-zinc-50/60 p-2 focus-within:border-zinc-900 focus-within:bg-white transition-colors">
+        <div className="border-t border-[#2A303A] p-4">
+          <div className="flex items-end gap-2 rounded-xl border border-[#2A303A] bg-[#121417] p-2 focus-within:border-[#3B82F6] transition-colors">
             <textarea
               rows={1}
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={handleKeyDown}
               placeholder="Ask about your tasks, workouts, or tomorrow's plan..."
-              className="max-h-32 flex-1 resize-none bg-transparent px-2 py-1.5 text-sm text-zinc-900 placeholder:text-zinc-400 focus:outline-none"
+              className="max-h-32 flex-1 resize-none bg-transparent px-2 py-1.5 text-sm text-[#F4F6F8] placeholder:text-[#717B8A] focus:outline-none"
             />
             <button
               type="button"
               disabled={!input.trim() || isStreaming}
               onClick={() => void sendMessage(input)}
               aria-label="Send message"
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-zinc-900 text-white transition-colors hover:bg-zinc-800 disabled:bg-zinc-300 cursor-pointer disabled:cursor-not-allowed"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#2563EB] text-white transition-colors hover:bg-[#1D4ED8] disabled:bg-[#2A303A] disabled:text-[#717B8A] cursor-pointer disabled:cursor-not-allowed"
             >
               <ArrowUp className="h-4 w-4" />
             </button>
@@ -353,53 +384,53 @@ export function AiChatTab({
       </section>
 
       {/* Right Context Summary */}
-      <aside className="rounded-xl border border-zinc-200 bg-white lg:col-span-4">
-        <div className="border-b border-zinc-100 px-5 py-4">
-          <h2 className="font-display text-sm font-semibold text-zinc-900">
+      <aside className="rounded-xl border border-[#2A303A] bg-[#191C21] lg:col-span-4">
+        <div className="border-b border-[#2A303A] px-5 py-4">
+          <h2 className="font-display text-sm font-semibold text-[#F4F6F8]">
             Live Schedule Context
           </h2>
-          <p className="mt-0.5 text-xs text-zinc-500">
+          <p className="mt-0.5 text-xs text-[#A0AAB8]">
             Automatically shared with each message.
           </p>
         </div>
 
-        <div className="divide-y divide-zinc-100 text-xs">
+        <div className="divide-y divide-[#2A303A] text-xs">
           <div className="px-5 py-4">
-            <div className="flex items-center justify-between text-zinc-500">
-              <span className="font-medium text-zinc-800">Today</span>
+            <div className="flex items-center justify-between text-[#A0AAB8]">
+              <span className="font-medium text-[#F4F6F8]">Today</span>
               <span className="font-mono tabular-nums">{todayISO}</span>
             </div>
-            <p className="mt-1.5 text-zinc-600 tabular-nums">
-              {todayOpenTasks.length} open · {todayDoneTasks.length} completed tasks
+            <p className="mt-1.5 text-[#A0AAB8] tabular-nums">
+              {todayOpenTasks.length} open · <span className="text-[#52F29D]">{todayDoneTasks.length} verified</span> tasks
             </p>
             {todayWorkouts.length > 0 && (
-              <p className="mt-1 text-zinc-600">
+              <p className="mt-1 text-[#A0AAB8]">
                 Workout: {todayWorkouts[0].title} ({todayWorkouts[0].status})
               </p>
             )}
           </div>
 
           <div className="px-5 py-4">
-            <div className="flex items-center justify-between text-zinc-500">
-              <span className="font-medium text-zinc-800">Upcoming Day</span>
+            <div className="flex items-center justify-between text-[#A0AAB8]">
+              <span className="font-medium text-[#F4F6F8]">Upcoming Day</span>
               <span className="font-mono tabular-nums">{formatFriendlyDate(tomorrowISO, todayISO)}</span>
             </div>
-            <p className="mt-1.5 text-zinc-600 tabular-nums">
+            <p className="mt-1.5 text-[#A0AAB8] tabular-nums">
               {tomorrowTasks.length} scheduled {tomorrowTasks.length === 1 ? 'task' : 'tasks'}
             </p>
             {tomorrowWorkouts.length > 0 && (
-              <p className="mt-1 text-zinc-600">
+              <p className="mt-1 text-[#60A5FA]">
                 Workout: {tomorrowWorkouts[0].title} ({tomorrowWorkouts[0].durationMinutes}m)
               </p>
             )}
           </div>
 
           <div className="px-5 py-4">
-            <p className="font-medium text-zinc-800">Weekly Fitness Progress</p>
-            <p className="mt-1.5 text-zinc-600 tabular-nums">
+            <p className="font-medium text-[#F4F6F8]">Weekly Fitness Progress</p>
+            <p className="mt-1.5 text-[#A0AAB8] tabular-nums">
               {weeklyCompletedMinutes} / {goals.weeklyMinutesTarget} active min
             </p>
-            <p className="mt-1 text-zinc-600 tabular-nums">
+            <p className="mt-1 text-[#A0AAB8] tabular-nums">
               Hydration: {goals.waterLoggedTodayMl} ml · Steps: {goals.dailyStepsToday.toLocaleString()}
             </p>
           </div>

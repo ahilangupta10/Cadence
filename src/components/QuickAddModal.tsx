@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Plus, Trash2, X } from 'lucide-react';
+import { Camera, Plus, Trash2, X } from 'lucide-react';
 import type {
   Task,
   TaskCategory,
@@ -21,7 +21,11 @@ interface QuickAddModalProps {
   editingWorkout: Workout | null;
   onClose: () => void;
   onSaveTask: (taskData: Omit<Task, 'id' | 'createdAt'>, existingId?: string) => void;
-  onSaveWorkout: (workoutData: Omit<Workout, 'id'>, existingId?: string) => void;
+  onSaveWorkout: (
+    workoutData: Omit<Workout, 'id'>,
+    existingId?: string,
+    requiresCameraVerify?: boolean
+  ) => void;
 }
 
 const CATEGORIES: TaskCategory[] = ['Work', 'Personal', 'Health', 'Errands'];
@@ -124,6 +128,10 @@ export function QuickAddModal({
   if (!isOpen) return null;
 
   const isEditing = Boolean(editingTask || editingWorkout);
+  const needsCameraVerifyOnSave =
+    mode === 'workout' &&
+    woStatus === 'completed' &&
+    !editingWorkout?.verification?.verifiedWithCamera;
 
   const handleSubmitTask = (e: React.FormEvent) => {
     e.preventDefault();
@@ -141,6 +149,7 @@ export function QuickAddModal({
         estimatedMinutes: taskEstMin ? Math.max(1, Number(taskEstMin)) : undefined,
         completed: editingTask ? editingTask.completed : false,
         completedAt: editingTask?.completedAt,
+        verification: editingTask?.verification,
       },
       editingTask?.id
     );
@@ -171,11 +180,13 @@ export function QuickAddModal({
         distanceKm: woDistance ? Math.max(0.1, Number(woDistance)) : undefined,
         calories: woCalories ? Math.max(10, Number(woCalories)) : undefined,
         intensity: woIntensity,
-        status: woStatus,
+        status: needsCameraVerifyOnSave ? 'planned' : woStatus,
         notes: woNotes.trim() || undefined,
         exercises: cleanExercises.length > 0 ? cleanExercises : undefined,
+        verification: editingWorkout?.verification,
       },
-      editingWorkout?.id
+      editingWorkout?.id,
+      needsCameraVerifyOnSave
     );
     onClose();
   };
@@ -194,7 +205,7 @@ export function QuickAddModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/35 p-4 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-[2px]"
       role="dialog"
       aria-modal="true"
       aria-labelledby="quick-add-title"
@@ -202,16 +213,16 @@ export function QuickAddModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-xl border border-zinc-200 bg-white shadow-xl">
-        <div className="flex items-center justify-between border-b border-zinc-100 px-6 py-4">
-          <h2 id="quick-add-title" className="font-display text-base font-semibold text-zinc-900">
+      <div className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-xl border border-[#2A303A] bg-[#191C21] shadow-2xl">
+        <div className="flex items-center justify-between border-b border-[#2A303A] px-6 py-4">
+          <h2 id="quick-add-title" className="font-display text-base font-semibold text-[#F4F6F8]">
             {editingTask ? 'Edit Task' : editingWorkout ? 'Edit Workout' : 'New Entry'}
           </h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="rounded-lg p-1.5 text-zinc-400 transition-colors hover:bg-zinc-100 hover:text-zinc-700 cursor-pointer"
+            className="rounded-lg p-1.5 text-[#A0AAB8] transition-colors hover:bg-[#20242B] hover:text-[#F4F6F8] cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
@@ -219,14 +230,14 @@ export function QuickAddModal({
 
         {!isEditing && (
           <div className="px-6 pt-4">
-            <div className="grid grid-cols-2 gap-1 rounded-lg bg-zinc-100 p-1">
+            <div className="grid grid-cols-2 gap-1 rounded-lg bg-[#121417] p-1 border border-[#2A303A]">
               <button
                 type="button"
                 onClick={() => setMode('task')}
                 className={`rounded-md py-1.5 text-xs font-medium transition-colors cursor-pointer ${
                   mode === 'task'
-                    ? 'bg-white text-zinc-900 shadow-xs'
-                    : 'text-zinc-600 hover:text-zinc-900'
+                    ? 'bg-[#2563EB] text-white'
+                    : 'text-[#A0AAB8] hover:text-[#F4F6F8]'
                 }`}
               >
                 Task
@@ -236,8 +247,8 @@ export function QuickAddModal({
                 onClick={() => setMode('workout')}
                 className={`rounded-md py-1.5 text-xs font-medium transition-colors cursor-pointer ${
                   mode === 'workout'
-                    ? 'bg-white text-zinc-900 shadow-xs'
-                    : 'text-zinc-600 hover:text-zinc-900'
+                    ? 'bg-[#2563EB] text-white'
+                    : 'text-[#A0AAB8] hover:text-[#F4F6F8]'
                 }`}
               >
                 Workout
@@ -249,7 +260,7 @@ export function QuickAddModal({
         {mode === 'task' ? (
           <form onSubmit={handleSubmitTask} className="space-y-4 p-6">
             <div>
-              <label htmlFor="task-title" className="block text-xs font-medium text-zinc-600 mb-1.5">
+              <label htmlFor="task-title" className="block text-xs font-medium text-[#A0AAB8] mb-1.5">
                 Task title
               </label>
               <input
@@ -260,13 +271,13 @@ export function QuickAddModal({
                 value={taskTitle}
                 onChange={(e) => setTaskTitle(e.target.value)}
                 placeholder="e.g., Prepare sprint review slides"
-                className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-zinc-900 focus:outline-none"
+                className="w-full rounded-lg border border-[#2A303A] bg-[#121417] px-3 py-2 text-sm text-[#F4F6F8] placeholder:text-[#717B8A] focus:border-[#3B82F6] focus:outline-none"
               />
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label htmlFor="task-date" className="block text-xs font-medium text-zinc-600 mb-1.5">
+                <label htmlFor="task-date" className="block text-xs font-medium text-[#A0AAB8] mb-1.5">
                   Date
                 </label>
                 <input
@@ -274,11 +285,11 @@ export function QuickAddModal({
                   type="date"
                   value={taskDueDate}
                   onChange={(e) => setTaskDueDate(e.target.value)}
-                  className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 tabular-nums focus:border-zinc-900 focus:outline-none"
+                  className="w-full rounded-lg border border-[#2A303A] bg-[#121417] px-3 py-2 text-sm text-[#F4F6F8] tabular-nums focus:border-[#3B82F6] focus:outline-none"
                 />
               </div>
               <div>
-                <label htmlFor="task-time" className="block text-xs font-medium text-zinc-600 mb-1.5">
+                <label htmlFor="task-time" className="block text-xs font-medium text-[#A0AAB8] mb-1.5">
                   Time (optional)
                 </label>
                 <input
@@ -286,21 +297,21 @@ export function QuickAddModal({
                   type="time"
                   value={taskDueTime}
                   onChange={(e) => setTaskDueTime(e.target.value)}
-                  className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 tabular-nums focus:border-zinc-900 focus:outline-none"
+                  className="w-full rounded-lg border border-[#2A303A] bg-[#121417] px-3 py-2 text-sm text-[#F4F6F8] tabular-nums focus:border-[#3B82F6] focus:outline-none"
                 />
               </div>
             </div>
 
             <div className="grid grid-cols-3 gap-3">
               <div>
-                <label htmlFor="task-category" className="block text-xs font-medium text-zinc-600 mb-1.5">
+                <label htmlFor="task-category" className="block text-xs font-medium text-[#A0AAB8] mb-1.5">
                   Category
                 </label>
                 <select
                   id="task-category"
                   value={taskCategory}
                   onChange={(e) => setTaskCategory(e.target.value as TaskCategory)}
-                  className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 focus:border-zinc-900 focus:outline-none"
+                  className="w-full rounded-lg border border-[#2A303A] bg-[#121417] px-3 py-2 text-sm text-[#F4F6F8] focus:border-[#3B82F6] focus:outline-none"
                 >
                   {CATEGORIES.map((c) => (
                     <option key={c} value={c}>
@@ -310,14 +321,14 @@ export function QuickAddModal({
                 </select>
               </div>
               <div>
-                <label htmlFor="task-priority" className="block text-xs font-medium text-zinc-600 mb-1.5">
+                <label htmlFor="task-priority" className="block text-xs font-medium text-[#A0AAB8] mb-1.5">
                   Priority
                 </label>
                 <select
                   id="task-priority"
                   value={taskPriority}
                   onChange={(e) => setTaskPriority(e.target.value as TaskPriority)}
-                  className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 capitalize focus:border-zinc-900 focus:outline-none"
+                  className="w-full rounded-lg border border-[#2A303A] bg-[#121417] px-3 py-2 text-sm text-[#F4F6F8] capitalize focus:border-[#3B82F6] focus:outline-none"
                 >
                   {PRIORITIES.map((p) => (
                     <option key={p} value={p} className="capitalize">
@@ -327,7 +338,7 @@ export function QuickAddModal({
                 </select>
               </div>
               <div>
-                <label htmlFor="task-est" className="block text-xs font-medium text-zinc-600 mb-1.5">
+                <label htmlFor="task-est" className="block text-xs font-medium text-[#A0AAB8] mb-1.5">
                   Est. min
                 </label>
                 <input
@@ -338,13 +349,13 @@ export function QuickAddModal({
                   value={taskEstMin}
                   onChange={(e) => setTaskEstMin(e.target.value)}
                   placeholder="30"
-                  className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 tabular-nums placeholder:text-zinc-400 focus:border-zinc-900 focus:outline-none"
+                  className="w-full rounded-lg border border-[#2A303A] bg-[#121417] px-3 py-2 text-sm text-[#F4F6F8] tabular-nums placeholder:text-[#717B8A] focus:border-[#3B82F6] focus:outline-none"
                 />
               </div>
             </div>
 
             <div>
-              <label htmlFor="task-notes" className="block text-xs font-medium text-zinc-600 mb-1.5">
+              <label htmlFor="task-notes" className="block text-xs font-medium text-[#A0AAB8] mb-1.5">
                 Notes (optional)
               </label>
               <textarea
@@ -353,21 +364,21 @@ export function QuickAddModal({
                 value={taskNotes}
                 onChange={(e) => setTaskNotes(e.target.value)}
                 placeholder="Context or deliverables..."
-                className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-zinc-900 focus:outline-none"
+                className="w-full rounded-lg border border-[#2A303A] bg-[#121417] px-3 py-2 text-sm text-[#F4F6F8] placeholder:text-[#717B8A] focus:border-[#3B82F6] focus:outline-none"
               />
             </div>
 
-            <div className="flex items-center justify-end gap-2 border-t border-zinc-100 pt-4">
+            <div className="flex items-center justify-end gap-2 border-t border-[#2A303A] pt-4">
               <button
                 type="button"
                 onClick={onClose}
-                className="rounded-lg px-4 py-2 text-xs font-medium text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900 cursor-pointer"
+                className="rounded-lg px-4 py-2 text-xs font-medium text-[#A0AAB8] transition-colors hover:bg-[#20242B] hover:text-[#F4F6F8] cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                className="rounded-lg bg-zinc-900 px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-zinc-800 cursor-pointer"
+                className="rounded-lg bg-[#2563EB] px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-[#1D4ED8] cursor-pointer"
               >
                 {editingTask ? 'Save Changes' : 'Add Task'}
               </button>
@@ -376,7 +387,7 @@ export function QuickAddModal({
         ) : (
           <form onSubmit={handleSubmitWorkout} className="space-y-4 p-6">
             <div>
-              <label htmlFor="wo-title" className="block text-xs font-medium text-zinc-600 mb-1.5">
+              <label htmlFor="wo-title" className="block text-xs font-medium text-[#A0AAB8] mb-1.5">
                 Workout title
               </label>
               <input
@@ -387,20 +398,20 @@ export function QuickAddModal({
                 value={woTitle}
                 onChange={(e) => setWoTitle(e.target.value)}
                 placeholder="e.g., Zone 2 Morning Run"
-                className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-zinc-900 focus:outline-none"
+                className="w-full rounded-lg border border-[#2A303A] bg-[#121417] px-3 py-2 text-sm text-[#F4F6F8] placeholder:text-[#717B8A] focus:border-[#3B82F6] focus:outline-none"
               />
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label htmlFor="wo-type" className="block text-xs font-medium text-zinc-600 mb-1.5">
+                <label htmlFor="wo-type" className="block text-xs font-medium text-[#A0AAB8] mb-1.5">
                   Activity type
                 </label>
                 <select
                   id="wo-type"
                   value={woType}
                   onChange={(e) => setWoType(e.target.value as WorkoutType)}
-                  className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 focus:border-zinc-900 focus:outline-none"
+                  className="w-full rounded-lg border border-[#2A303A] bg-[#121417] px-3 py-2 text-sm text-[#F4F6F8] focus:border-[#3B82F6] focus:outline-none"
                 >
                   {WORKOUT_TYPES.map((t) => (
                     <option key={t} value={t}>
@@ -410,24 +421,24 @@ export function QuickAddModal({
                 </select>
               </div>
               <div>
-                <label htmlFor="wo-status" className="block text-xs font-medium text-zinc-600 mb-1.5">
+                <label htmlFor="wo-status" className="block text-xs font-medium text-[#A0AAB8] mb-1.5">
                   Status
                 </label>
                 <select
                   id="wo-status"
                   value={woStatus}
                   onChange={(e) => setWoStatus(e.target.value as WorkoutStatus)}
-                  className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 focus:border-zinc-900 focus:outline-none"
+                  className="w-full rounded-lg border border-[#2A303A] bg-[#121417] px-3 py-2 text-sm text-[#F4F6F8] focus:border-[#3B82F6] focus:outline-none"
                 >
                   <option value="planned">Planned</option>
-                  <option value="completed">Completed</option>
+                  <option value="completed">Completed (Verify via Camera)</option>
                 </select>
               </div>
             </div>
 
             <div className="grid grid-cols-3 gap-3">
               <div>
-                <label htmlFor="wo-date" className="block text-xs font-medium text-zinc-600 mb-1.5">
+                <label htmlFor="wo-date" className="block text-xs font-medium text-[#A0AAB8] mb-1.5">
                   Date
                 </label>
                 <input
@@ -435,11 +446,11 @@ export function QuickAddModal({
                   type="date"
                   value={woDate}
                   onChange={(e) => setWoDate(e.target.value)}
-                  className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 tabular-nums focus:border-zinc-900 focus:outline-none"
+                  className="w-full rounded-lg border border-[#2A303A] bg-[#121417] px-3 py-2 text-sm text-[#F4F6F8] tabular-nums focus:border-[#3B82F6] focus:outline-none"
                 />
               </div>
               <div>
-                <label htmlFor="wo-time" className="block text-xs font-medium text-zinc-600 mb-1.5">
+                <label htmlFor="wo-time" className="block text-xs font-medium text-[#A0AAB8] mb-1.5">
                   Time
                 </label>
                 <input
@@ -447,11 +458,11 @@ export function QuickAddModal({
                   type="time"
                   value={woTime}
                   onChange={(e) => setWoTime(e.target.value)}
-                  className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 tabular-nums focus:border-zinc-900 focus:outline-none"
+                  className="w-full rounded-lg border border-[#2A303A] bg-[#121417] px-3 py-2 text-sm text-[#F4F6F8] tabular-nums focus:border-[#3B82F6] focus:outline-none"
                 />
               </div>
               <div>
-                <label htmlFor="wo-duration" className="block text-xs font-medium text-zinc-600 mb-1.5">
+                <label htmlFor="wo-duration" className="block text-xs font-medium text-[#A0AAB8] mb-1.5">
                   Duration (min)
                 </label>
                 <input
@@ -462,21 +473,21 @@ export function QuickAddModal({
                   max={600}
                   value={woDuration}
                   onChange={(e) => setWoDuration(e.target.value)}
-                  className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 tabular-nums focus:border-zinc-900 focus:outline-none"
+                  className="w-full rounded-lg border border-[#2A303A] bg-[#121417] px-3 py-2 text-sm text-[#F4F6F8] tabular-nums focus:border-[#3B82F6] focus:outline-none"
                 />
               </div>
             </div>
 
             <div className="grid grid-cols-3 gap-3">
               <div>
-                <label htmlFor="wo-intensity" className="block text-xs font-medium text-zinc-600 mb-1.5">
+                <label htmlFor="wo-intensity" className="block text-xs font-medium text-[#A0AAB8] mb-1.5">
                   Intensity
                 </label>
                 <select
                   id="wo-intensity"
                   value={woIntensity}
                   onChange={(e) => setWoIntensity(e.target.value as WorkoutIntensity)}
-                  className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 focus:border-zinc-900 focus:outline-none"
+                  className="w-full rounded-lg border border-[#2A303A] bg-[#121417] px-3 py-2 text-sm text-[#F4F6F8] focus:border-[#3B82F6] focus:outline-none"
                 >
                   {INTENSITIES.map((i) => (
                     <option key={i} value={i}>
@@ -486,7 +497,7 @@ export function QuickAddModal({
                 </select>
               </div>
               <div>
-                <label htmlFor="wo-distance" className="block text-xs font-medium text-zinc-600 mb-1.5">
+                <label htmlFor="wo-distance" className="block text-xs font-medium text-[#A0AAB8] mb-1.5">
                   Distance (km)
                 </label>
                 <input
@@ -497,11 +508,11 @@ export function QuickAddModal({
                   value={woDistance}
                   onChange={(e) => setWoDistance(e.target.value)}
                   placeholder="Optional"
-                  className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 tabular-nums placeholder:text-zinc-400 focus:border-zinc-900 focus:outline-none"
+                  className="w-full rounded-lg border border-[#2A303A] bg-[#121417] px-3 py-2 text-sm text-[#F4F6F8] tabular-nums placeholder:text-[#717B8A] focus:border-[#3B82F6] focus:outline-none"
                 />
               </div>
               <div>
-                <label htmlFor="wo-calories" className="block text-xs font-medium text-zinc-600 mb-1.5">
+                <label htmlFor="wo-calories" className="block text-xs font-medium text-[#A0AAB8] mb-1.5">
                   Calories
                 </label>
                 <input
@@ -511,7 +522,7 @@ export function QuickAddModal({
                   value={woCalories}
                   onChange={(e) => setWoCalories(e.target.value)}
                   placeholder="Optional"
-                  className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 tabular-nums placeholder:text-zinc-400 focus:border-zinc-900 focus:outline-none"
+                  className="w-full rounded-lg border border-[#2A303A] bg-[#121417] px-3 py-2 text-sm text-[#F4F6F8] tabular-nums placeholder:text-[#717B8A] focus:border-[#3B82F6] focus:outline-none"
                 />
               </div>
             </div>
@@ -519,11 +530,11 @@ export function QuickAddModal({
             {/* Optional Strength Exercises */}
             <div>
               <div className="flex items-center justify-between mb-1.5">
-                <span className="text-xs font-medium text-zinc-600">Exercises (optional)</span>
+                <span className="text-xs font-medium text-[#A0AAB8]">Exercises (optional)</span>
                 <button
                   type="button"
                   onClick={addExerciseRow}
-                  className="inline-flex items-center gap-1 text-xs font-medium text-zinc-700 hover:text-zinc-900 cursor-pointer"
+                  className="inline-flex items-center gap-1 text-xs font-medium text-[#60A5FA] hover:text-[#93C5FD] cursor-pointer"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   <span>Add exercise</span>
@@ -538,7 +549,7 @@ export function QuickAddModal({
                         value={ex.name}
                         onChange={(e) => updateExerciseRow(idx, { name: e.target.value })}
                         placeholder="Exercise name"
-                        className="col-span-5 rounded-md border border-zinc-200 px-2.5 py-1.5 text-xs text-zinc-900 focus:border-zinc-900 focus:outline-none"
+                        className="col-span-5 rounded-md border border-[#2A303A] bg-[#121417] px-2.5 py-1.5 text-xs text-[#F4F6F8] focus:border-[#3B82F6] focus:outline-none"
                       />
                       <input
                         type="number"
@@ -548,14 +559,14 @@ export function QuickAddModal({
                           updateExerciseRow(idx, { sets: e.target.value ? Number(e.target.value) : undefined })
                         }
                         placeholder="Sets"
-                        className="col-span-2 rounded-md border border-zinc-200 px-2 py-1.5 text-xs tabular-nums text-zinc-900 focus:border-zinc-900 focus:outline-none"
+                        className="col-span-2 rounded-md border border-[#2A303A] bg-[#121417] px-2 py-1.5 text-xs tabular-nums text-[#F4F6F8] focus:border-[#3B82F6] focus:outline-none"
                       />
                       <input
                         type="text"
                         value={ex.reps ?? ''}
                         onChange={(e) => updateExerciseRow(idx, { reps: e.target.value })}
                         placeholder="Reps"
-                        className="col-span-2 rounded-md border border-zinc-200 px-2 py-1.5 text-xs tabular-nums text-zinc-900 focus:border-zinc-900 focus:outline-none"
+                        className="col-span-2 rounded-md border border-[#2A303A] bg-[#121417] px-2 py-1.5 text-xs tabular-nums text-[#F4F6F8] focus:border-[#3B82F6] focus:outline-none"
                       />
                       <input
                         type="number"
@@ -568,13 +579,13 @@ export function QuickAddModal({
                           })
                         }
                         placeholder="kg"
-                        className="col-span-2 rounded-md border border-zinc-200 px-2 py-1.5 text-xs tabular-nums text-zinc-900 focus:border-zinc-900 focus:outline-none"
+                        className="col-span-2 rounded-md border border-[#2A303A] bg-[#121417] px-2 py-1.5 text-xs tabular-nums text-[#F4F6F8] focus:border-[#3B82F6] focus:outline-none"
                       />
                       <button
                         type="button"
                         onClick={() => removeExerciseRow(idx)}
                         aria-label="Remove exercise"
-                        className="col-span-1 flex justify-center text-zinc-400 hover:text-red-600 cursor-pointer"
+                        className="col-span-1 flex justify-center text-[#717B8A] hover:text-red-400 cursor-pointer"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -585,7 +596,7 @@ export function QuickAddModal({
             </div>
 
             <div>
-              <label htmlFor="wo-notes" className="block text-xs font-medium text-zinc-600 mb-1.5">
+              <label htmlFor="wo-notes" className="block text-xs font-medium text-[#A0AAB8] mb-1.5">
                 Notes (optional)
               </label>
               <textarea
@@ -594,23 +605,30 @@ export function QuickAddModal({
                 value={woNotes}
                 onChange={(e) => setWoNotes(e.target.value)}
                 placeholder="Pacing, splits, or recovery cues..."
-                className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-zinc-900 focus:outline-none"
+                className="w-full rounded-lg border border-[#2A303A] bg-[#121417] px-3 py-2 text-sm text-[#F4F6F8] placeholder:text-[#717B8A] focus:border-[#3B82F6] focus:outline-none"
               />
             </div>
 
-            <div className="flex items-center justify-end gap-2 border-t border-zinc-100 pt-4">
+            <div className="flex items-center justify-end gap-2 border-t border-[#2A303A] pt-4">
               <button
                 type="button"
                 onClick={onClose}
-                className="rounded-lg px-4 py-2 text-xs font-medium text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900 cursor-pointer"
+                className="rounded-lg px-4 py-2 text-xs font-medium text-[#A0AAB8] transition-colors hover:bg-[#20242B] hover:text-[#F4F6F8] cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                className="rounded-lg bg-zinc-900 px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-zinc-800 cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-[#1D4ED8] cursor-pointer"
               >
-                {editingWorkout ? 'Save Changes' : 'Save Workout'}
+                {needsCameraVerifyOnSave && <Camera className="h-3.5 w-3.5" aria-hidden="true" />}
+                <span>
+                  {needsCameraVerifyOnSave
+                    ? 'Save & Verify with Camera'
+                    : editingWorkout
+                      ? 'Save Changes'
+                      : 'Save Workout'}
+                </span>
               </button>
             </div>
           </form>

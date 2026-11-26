@@ -5,7 +5,7 @@ function renderInline(text: string): React.ReactNode[] {
   return parts.map((part, idx) => {
     if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
       return (
-        <strong key={idx} className="font-semibold text-zinc-900">
+        <strong key={idx} className="font-semibold text-[#F4F6F8]">
           {part.slice(2, -2)}
         </strong>
       );
@@ -14,7 +14,7 @@ function renderInline(text: string): React.ReactNode[] {
       return (
         <code
           key={idx}
-          className="rounded bg-zinc-100 px-1.5 py-0.5 font-mono text-[12px] text-zinc-800"
+          className="rounded bg-[#20242B] border border-[#2A303A] px-1.5 py-0.5 font-mono text-[12px] text-[#52F29D]"
         >
           {part.slice(1, -1)}
         </code>
@@ -41,7 +41,7 @@ export function MarkdownMessage({ content }: { content: string }) {
     const headingMatch = line.match(/^(#{1,3})\s+(.*)$/);
     if (headingMatch) {
       blocks.push(
-        <p key={`h-${i}`} className="font-display text-sm font-semibold text-zinc-900 mt-3 first:mt-0">
+        <p key={`h-${i}`} className="font-display text-sm font-semibold text-[#F4F6F8] mt-3 first:mt-0">
           {renderInline(headingMatch[2])}
         </p>
       );
@@ -57,7 +57,7 @@ export function MarkdownMessage({ content }: { content: string }) {
         i++;
       }
       blocks.push(
-        <ul key={`ul-${i}`} className="list-disc pl-5 space-y-1 text-sm text-zinc-700">
+        <ul key={`ul-${i}`} className="list-disc pl-5 space-y-1 text-sm text-[#D1D7E0]">
           {items.map((item, idx) => (
             <li key={idx} className="leading-relaxed">
               {renderInline(item)}
@@ -76,7 +76,7 @@ export function MarkdownMessage({ content }: { content: string }) {
         i++;
       }
       blocks.push(
-        <ol key={`ol-${i}`} className="list-decimal pl-5 space-y-1 text-sm text-zinc-700">
+        <ol key={`ol-${i}`} className="list-decimal pl-5 space-y-1 text-sm text-[#D1D7E0]">
           {items.map((item, idx) => (
             <li key={idx} className="leading-relaxed">
               {renderInline(item)}
@@ -100,7 +100,7 @@ export function MarkdownMessage({ content }: { content: string }) {
       i++;
     }
     blocks.push(
-      <p key={`p-${i}`} className="text-sm text-zinc-700 leading-relaxed">
+      <p key={`p-${i}`} className="text-sm text-[#D1D7E0] leading-relaxed">
         {renderInline(paraLines.join(' '))}
       </p>
     );
